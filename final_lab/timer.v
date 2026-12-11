@@ -1,4 +1,5 @@
 //Timer: Mod-60 downcounter with synchronous load
+// counts down to 0 and stays at 0 until a new value is loaded
 module timer(
     input clk,
     input rst,
@@ -8,35 +9,36 @@ module timer(
     output [5:0] state     //6-bits to represent the highest number 59
 );
 
-    wire zero;
-    wire t0, t1, t2, t3, t4, t5;
-    wire [5:0] counted;
-    wire [5:0] next;
+    wire [5:0] down;    // state - 1
+    wire zero;          // high when the count is 0
+    wire count_en;      // high when the timer should count down
+    wire [5:0] next;    // next state that goes into the dffs
 
-    // true when every bit is 0
-    assign zero = ~(state[0] | state[1] | state[2] | state[3] | state[4] | state[5]);
+    // down counter logic from appendix 2
+    // bit 0 always flips, the other bits flip when all the bits below them are 0
+    assign down[0] = ~state[0];
+    assign down[1] = state[1] ^ ~state[0];
+    assign down[2] = state[2] ^ (~state[1] & ~state[0]);
+    assign down[3] = state[3] ^ (~state[2] & ~state[1] & ~state[0]);
+    assign down[4] = state[4] ^ (~state[3] & ~state[2] & ~state[1] & ~state[0]);
+    assign down[5] = state[5] ^ (~state[4] & ~state[3] & ~state[2] & ~state[1] & ~state[0]);
 
-    // bit 0 flips only when running and not at 0
-    assign t0 = en & ~zero;
+    // check if all the bits are 0
+    assign zero = ~(state[5] | state[4] | state[3] | state[2] | state[1] | state[0]);
 
-    // a bit flips if the bit below flipped and was 0
-    assign t1 = t0 & ~state[0];
-    assign t2 = t1 & ~state[1];
-    assign t3 = t2 & ~state[2];
-    assign t4 = t3 & ~state[3];
-    assign t5 = t4 & ~state[4];
+    // only count when enabled and not at 0, so it stops at 0 instead of going to 63
+    assign count_en = en & ~zero;
 
-    // flip the bits that are marked to flip
-    assign counted = state ^ {t5, t4, t3, t2, t1, t0};
+    // muxes in front of the dffs
+    // load wins first, then count_en picks between counting down and holding
+    assign next = load ? load_value : (count_en ? down : state);
 
-    // load wins over counting
-    assign next = load ? load_value : counted;
-
-    dff ff0(.d(next[0]), .clk(clk), .rst(rst), .q(state[0]));
-    dff ff1(.d(next[1]), .clk(clk), .rst(rst), .q(state[1]));
-    dff ff2(.d(next[2]), .clk(clk), .rst(rst), .q(state[2]));
-    dff ff3(.d(next[3]), .clk(clk), .rst(rst), .q(state[3]));
-    dff ff4(.d(next[4]), .clk(clk), .rst(rst), .q(state[4]));
-    dff ff5(.d(next[5]), .clk(clk), .rst(rst), .q(state[5]));
+    // state flip flops, rst is asynchronous
+    dff bit0(.D(next[0]), .clk(clk), .reset(rst), .Q(state[0]), .NotQ());
+    dff bit1(.D(next[1]), .clk(clk), .reset(rst), .Q(state[1]), .NotQ());
+    dff bit2(.D(next[2]), .clk(clk), .reset(rst), .Q(state[2]), .NotQ());
+    dff bit3(.D(next[3]), .clk(clk), .reset(rst), .Q(state[3]), .NotQ());
+    dff bit4(.D(next[4]), .clk(clk), .reset(rst), .Q(state[4]), .NotQ());
+    dff bit5(.D(next[5]), .clk(clk), .reset(rst), .Q(state[5]), .NotQ());
 
 endmodule

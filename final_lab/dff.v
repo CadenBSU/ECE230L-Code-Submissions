@@ -1,21 +1,24 @@
+// Edge sensitive D Flip Flop with a reset
+// reset is asynchronous so it works even when the clock is not moving
 module dff(
-    input d,
+    input D,
     input clk,
-    input rst,
-    output reg q
+    input reset,
+    output reg Q,
+    output NotQ
 );
 
-    // start at 0 when the board powers up
     initial begin
-        q <= 0;
+        Q <= 0;
     end
 
-    // reset works right away, no clock needed
-    always @(posedge clk, posedge rst) begin
-        if (rst)
-            q <= 0;
+    always @(posedge clk or posedge reset) begin
+        if (reset)
+            Q <= 0;
         else
-            q <= d;
+            Q <= D;
     end
+
+    assign NotQ = ~Q;
 
 endmodule

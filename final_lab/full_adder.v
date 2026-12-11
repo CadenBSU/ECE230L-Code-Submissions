@@ -1,9 +1,13 @@
+// 1 bit full adder
+// Y is the sum bit, Cout is the carry out
 module full_adder(
-    input A, B, Cin,
-    output Y, Cout
+    input A,
+    input B,
+    input Cin,
+    output Y,
+    output Cout
 );
 
-    // y is the sum bit
     assign Y = A ^ B ^ Cin;
     assign Cout = (A & B) | (Cin & (A ^ B));
 
